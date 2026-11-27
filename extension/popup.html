@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font: 13px system-ui, sans-serif; width: 260px; margin: 12px; color: #222; background: #fff; }
+    label { display: block; margin: 8px 0 2px; color: #555; }
+    input, select, button { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; }
+    button { margin-top: 12px; cursor: pointer; }
+    #status { margin-top: 8px; color: #a33; min-height: 1em; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #222; }
+      label { color: #aaa; }
+      #status { color: #f88; }
+    }
+  </style>
+</head>
+<body>
+  <label for="speaker">Speaker</label>
+  <select id="speaker"></select>
+  <label for="relay">Relay (IP:port)</label>
+  <input id="relay" type="text" placeholder="192.168.0.10:8765" spellcheck="false">
+  <button id="toggle">Cast this tab</button>
+  <div id="status" role="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

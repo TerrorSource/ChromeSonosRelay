@@ -1,0 +1,10 @@
+services:
+  sonos-relay:
+    image: ghcr.io/terrorsource/chromesonosrelay:latest
+    container_name: sonos-relay
+    # Host network is required: SSDP multicast to find Sonos, and Sonos must reach the stream on the host IP.
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      PORT: "8765"
+      # SONOS_IP: ""   # IP of any Sonos speaker, only if SSDP discovery finds nothing
