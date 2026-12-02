@@ -6,7 +6,9 @@ const status = (msg = '') => ($('status').textContent = msg);
 
 async function api(path, method = 'GET') {
   const r = await fetch(relay() + path, { method, signal: AbortSignal.timeout(8000) });
-  const data = await r.json();
+  const data = await r.json().catch(() => {
+    throw new Error('Relay is outdated: update the container (re-pull the image).');
+  });
   if (data.error) throw new Error(data.error);
   return data;
 }
