@@ -15,6 +15,8 @@ const audioDone = new Promise((r) => (gotAudio = r));
 const chunks = [100, 3840, 70000].map((n) => Buffer.from(Array.from({ length: n }, (_, i) => (i * 7 + n) & 0xff)));
 const expected = Buffer.concat(chunks);
 
+const volume = (q, method = 'GET') => fetch(`http://127.0.0.1:${PORT}/volume?${q}`, { method }).then(async (r) => [r.status, await r.json()]);
+
 const fakeSonos = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c));
@@ -30,10 +32,12 @@ const fakeSonos = http.createServer((req, res) => {
           if (received.length >= 44 + expected.length) gotAudio();
         });
       });
-    res.end('<ok/>');
+    if (action === 'SetGroupVolume') fakeSonos.volume = Number(body.match(/<DesiredVolume>(\d+)</)[1]);
+    res.end(action === 'GetGroupVolume' ? `<CurrentVolume>${fakeSonos.volume}</CurrentVolume>` : '<ok/>');
   });
 });
 
+fakeSonos.volume = 20;
 fakeSonos.listen(1400, '127.0.0.1', () => {
   const relay = spawn(process.execPath, [__dirname + '/relay.js'], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] });
   relay.stdout.on('data', (d) => process.stdout.write('[relay] ' + d));
@@ -62,12 +66,16 @@ fakeSonos.listen(1400, '127.0.0.1', () => {
         assert.ok(received.subarray(44).equals(expected), 'PCM arrives unchanged');
         ws.onerror = null;
         ws.close();
-        setTimeout(() => {
+        setTimeout(() => (async () => {
           assert.deepStrictEqual(calls, ['SetAVTransportURI', 'Play', 'Stop']);
-          console.log('OK: header, PCM and Stop are correct');
+          assert.deepStrictEqual(await volume('speaker=127.0.0.1'), [200, { volume: 20 }]);
+          assert.deepStrictEqual(await volume('speaker=127.0.0.1&level=42', 'POST'), [200, { volume: 42 }]);
+          assert.strictEqual((await volume('speaker=127.0.0.1&level=101', 'POST'))[0], 400);
+          assert.strictEqual((await volume('speaker=evil.example'))[0], 400);
+          console.log('OK: header, PCM, Stop and volume are correct');
           relay.kill();
           process.exit(0);
-        }, 300);
+        })().catch(fail), 300);
       } catch (e) {
         fail(e);
       }

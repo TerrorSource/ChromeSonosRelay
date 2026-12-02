@@ -1,37 +1,75 @@
 // Settings live in localStorage: shared with offscreen.html (same origin), which has no chrome.storage.
 const $ = (id) => document.getElementById(id);
-const relay = () => (localStorage.relay || 'http://localhost:8765').replace(/\/+$/, '');
+const relay = () => localStorage.relay || '';
 const isCasting = async () => (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0;
+const status = (msg = '') => ($('status').textContent = msg);
+
+async function api(path, method = 'GET') {
+  const r = await fetch(relay() + path, { method, signal: AbortSignal.timeout(8000) });
+  const data = await r.json();
+  if (data.error) throw new Error(data.error);
+  return data;
+}
 
 async function render() {
   const casting = await isCasting();
   $('toggle').textContent = casting ? `Stop (${localStorage.castingTo || 'Sonos'})` : 'Cast this tab';
-  $('status').textContent = casting ? '' : localStorage.lastError || '';
+  $('speaker').disabled = casting; // the volume slider follows the speaker that is playing
+  if (!casting && localStorage.lastError) status(localStorage.lastError);
 }
 
 async function loadSpeakers() {
+  $('main').hidden = false;
   $('speaker').replaceChildren(new Option('Searching…', ''));
+  $('volume').disabled = true;
+  status();
   try {
-    const list = await (await fetch(relay() + '/speakers')).json();
-    if (list.error) throw new Error(list.error);
+    const list = await api('/speakers');
+    if (!list.length) throw new Error('No speakers found');
     $('speaker').replaceChildren(...list.map((s) => new Option(s.name, s.ip, false, s.ip === localStorage.speaker)));
+    loadVolume();
   } catch (e) {
     $('speaker').replaceChildren(new Option('Relay not reachable', ''));
-    $('status').textContent = e.message;
+    status(e.message);
   }
 }
 
-$('relay').value = relay();
-$('relay').onchange = async () => {
+async function loadVolume() {
+  const ip = $('speaker').value;
+  if (!ip) return;
+  try {
+    const { volume } = await api(`/volume?speaker=${ip}`);
+    $('volume').value = $('volumeValue').textContent = volume;
+    $('volume').disabled = false;
+  } catch (e) {
+    status(e.message);
+  }
+}
+
+$('relayForm').onsubmit = async (ev) => {
+  ev.preventDefault();
   try {
     const v = $('relay').value.trim();
     const origin = new URL(/^https?:\/\//.test(v) ? v : `http://${v}`).origin; // "192.168.0.10:8765" works too
-    await chrome.permissions.request({ origins: [origin + '/*'] });
+    if (!(await chrome.permissions.request({ origins: [origin + '/*'] }))) return status('Access to the relay was not allowed.');
     localStorage.relay = origin;
+    $('relay').value = origin.replace(/^http:\/\//, '');
+    loadSpeakers();
   } catch (e) {
-    $('status').textContent = e.message;
+    status(`Invalid address: ${e.message}`);
   }
-  loadSpeakers();
+};
+
+$('speaker').onchange = () => {
+  localStorage.speaker = $('speaker').value;
+  loadVolume();
+};
+
+let volumeTimer;
+$('volume').oninput = () => {
+  $('volumeValue').textContent = $('volume').value;
+  clearTimeout(volumeTimer); // send at most every 150 ms while dragging
+  volumeTimer = setTimeout(() => api(`/volume?speaker=${$('speaker').value}&level=${$('volume').value}`, 'POST').catch((e) => status(e.message)), 150);
 };
 
 $('toggle').onclick = async () => {
@@ -51,11 +89,17 @@ $('toggle').onclick = async () => {
       reasons: ['USER_MEDIA'],
       justification: 'Capture tab audio and send it to Sonos',
     });
+    status();
   } catch (e) {
-    $('status').textContent = e.message;
+    status(e.message);
   }
   render();
 };
 
+if (relay()) {
+  $('relay').value = relay().replace(/^http:\/\//, '');
+  loadSpeakers();
+} else {
+  status('Enter the relay address and click Save.');
+}
 render();
-loadSpeakers();

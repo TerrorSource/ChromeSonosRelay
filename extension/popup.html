@@ -4,23 +4,45 @@
   <meta charset="utf-8">
   <style>
     body { font: 13px system-ui, sans-serif; width: 260px; margin: 12px; color: #222; background: #fff; }
-    label { display: block; margin: 8px 0 2px; color: #555; }
-    input, select, button { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; }
-    button { margin-top: 12px; cursor: pointer; }
+    label { display: block; margin: 10px 0 3px; color: #555; }
+    label:first-child { margin-top: 0; }
+    input, select, button { box-sizing: border-box; padding: 6px; font: inherit; }
+    select, #toggle { width: 100%; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .row input[type=text] { flex: 1; min-width: 0; }
+    .row input[type=range] { flex: 1; padding: 0; }
+    #volumeValue { width: 2.5em; text-align: right; font-variant-numeric: tabular-nums; }
+    button { cursor: pointer; }
+    #toggle { margin-top: 14px; }
     #status { margin-top: 8px; color: #a33; min-height: 1em; }
+    hr { border: 0; border-top: 1px solid #ddd; margin: 12px 0; }
+    [hidden] { display: none !important; }
     @media (prefers-color-scheme: dark) {
       body { color: #eee; background: #222; }
       label { color: #aaa; }
+      hr { border-top-color: #444; }
       #status { color: #f88; }
     }
   </style>
 </head>
 <body>
-  <label for="speaker">Speaker</label>
-  <select id="speaker"></select>
   <label for="relay">Relay (IP:port)</label>
-  <input id="relay" type="text" placeholder="192.168.0.10:8765" spellcheck="false">
-  <button id="toggle">Cast this tab</button>
+  <form id="relayForm" class="row">
+    <input id="relay" type="text" placeholder="192.168.0.10:8765" spellcheck="false" autocomplete="off">
+    <button id="save" type="submit">Save</button>
+  </form>
+
+  <div id="main" hidden>
+    <hr>
+    <label for="speaker">Speaker</label>
+    <select id="speaker"></select>
+    <label for="volume">Volume</label>
+    <div class="row">
+      <input id="volume" type="range" min="0" max="100" disabled>
+      <span id="volumeValue"></span>
+    </div>
+    <button id="toggle">Cast this tab</button>
+  </div>
   <div id="status" role="status"></div>
   <script src="popup.js"></script>
 </body>

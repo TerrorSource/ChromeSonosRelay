@@ -31,11 +31,11 @@ Check that it works: `http://<host-ip>:8765/speakers` should list your speakers.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and select the [`extension`](extension) folder.
-3. Open the extension, enter `<host-ip>:8765` under **Relay**, press Enter and allow access.
+3. Open the extension, enter `<host-ip>:8765` under **Relay**, click **Save** and allow access.
 
 ## 3. Use
 
-Open a tab, click the extension icon, pick a speaker and click **Cast this tab**. Click **Stop** to stop the cast; closing the tab also stops it.
+Open a tab, click the extension icon, pick a speaker and click **Cast this tab**. The slider sets the volume of the speaker (or its group). Click **Stop** to stop the cast; closing the tab also stops it.
 
 ## Notes
 

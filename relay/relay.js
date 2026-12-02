@@ -43,6 +43,12 @@ async function play(ip, url) {
   await avt(ip, 'Play', '<Speed>1</Speed>');
 }
 
+// Group volume (0-100) via the coordinator: changes all speakers in the group proportionally.
+const grc = (ip, action, args = '') =>
+  soap(ip, '/MediaRenderer/GroupRenderingControl/Control', 'GroupRenderingControl', action, `<InstanceID>0</InstanceID>${args}`);
+const getVolume = async (ip) => Number((await grc(ip, 'GetGroupVolume')).match(/<CurrentVolume>(\d+)</)[1]);
+const setVolume = (ip, v) => grc(ip, 'SetGroupVolume', `<DesiredVolume>${v}</DesiredVolume>`);
+
 // First Sonos that answers SSDP; it knows the whole topology.
 function findOneSonos(timeout = 2000) {
   return new Promise((resolve, reject) => {
@@ -178,6 +184,27 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Content-Type', 'application/json');
     try {
       res.end(JSON.stringify(await groups()));
+    } catch (e) {
+      res.statusCode = 502;
+      res.end(JSON.stringify({ error: e.message }));
+    }
+    return;
+  }
+
+  // GET /volume?speaker=IP reads, POST /volume?speaker=IP&level=0-100 sets. Answers {"volume": n}.
+  if (path === '/volume') {
+    const q = new URL(req.url, 'http://relay').searchParams;
+    const ip = q.get('speaker') || '';
+    const level = Number(q.get('level'));
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Content-Type', 'application/json');
+    if (!net.isIPv4(ip) || (req.method === 'POST' && !(Number.isInteger(level) && level >= 0 && level <= 100))) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: 'need speaker=IPv4, and level=0-100 for POST' }));
+    }
+    try {
+      if (req.method === 'POST') await setVolume(ip, level);
+      res.end(JSON.stringify({ volume: await getVolume(ip) }));
     } catch (e) {
       res.statusCode = 502;
       res.end(JSON.stringify({ error: e.message }));
