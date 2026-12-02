@@ -23,7 +23,7 @@ Check that it works: `http://<host-ip>:8765/speakers` should list your speakers.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PORT` | `8765` | Relay port |
+| `PORT` | `8765` | Relay port. Change it if 8765 is already in use on the host |
 | `SONOS_IP` | – | IP of any Sonos, if SSDP discovery finds nothing |
 | `PUBLIC_HOST` | auto | IP the Sonos uses to reach the relay; only needed without host networking |
 

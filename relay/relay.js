@@ -238,3 +238,8 @@ server.on('upgrade', async (req, sock, head) => {
 });
 
 server.listen(PORT, () => console.log(`ChromeSonosRelay listening on port ${PORT}`));
+server.on('error', (e) => {
+  if (e.code !== 'EADDRINUSE') throw e;
+  console.error(`Port ${PORT} is already in use on this host. Stop the other service or set PORT to a free port.`);
+  process.exit(1);
+});
