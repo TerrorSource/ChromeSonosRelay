@@ -29,13 +29,13 @@ Check that it works: `http://<host-ip>:8765/speakers` should list your speakers.
 
 ## 2. Install the extension
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and select the [`extension`](extension) folder.
+1. Download `ChromeSonosRelay-extension-<version>.zip` from [Releases](../../releases/latest) and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and select the unzipped `extension` folder.
 3. Open the extension, enter `<host-ip>:8765` under **Relay**, click **Save** and allow access.
 
 ## 3. Use
 
-Open a tab, click the extension icon, pick a speaker and click **Cast this tab**. The slider sets the volume of the speaker (or its group). Click **Stop** to stop the cast; closing the tab also stops it.
+Open a tab, click the extension icon, pick a speaker and click **Cast this tab**. The slider and mute button control the speaker (or its group). Click **Stop** to stop the cast; closing the tab also stops it. The icon shows **ON** while a cast runs. If the relay restarts during a cast, the extension reconnects for up to 30 s.
 
 ## Notes
 

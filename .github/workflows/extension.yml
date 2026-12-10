@@ -1,0 +1,25 @@
+name: extension
+
+# Publishes the extension as a zip on the Releases page whenever manifest.json gets a new version.
+on:
+  push:
+    branches: [main]
+    paths: ["extension/**", ".github/workflows/extension.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(jq -r .version extension/manifest.json)
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v is already released"; exit 0; fi
+          zip -r "ChromeSonosRelay-extension-$v.zip" extension
+          gh release create "v$v" "ChromeSonosRelay-extension-$v.zip" --title "Extension v$v" \
+            --notes "Unzip, then in chrome://extensions turn on Developer mode, click Load unpacked and pick the extension folder."

@@ -23,7 +23,7 @@ async function render() {
 async function loadSpeakers() {
   $('main').hidden = false;
   $('speaker').replaceChildren(new Option('Searching…', ''));
-  $('volume').disabled = true;
+  $('volume').disabled = $('mute').disabled = true;
   status();
   try {
     const list = await api('/speakers');
@@ -36,13 +36,19 @@ async function loadSpeakers() {
   }
 }
 
+function showVolume({ volume, muted }) {
+  $('volume').value = $('volumeValue').textContent = volume;
+  $('mute').textContent = muted ? '🔇' : '🔊';
+  $('mute').title = $('mute').ariaLabel = muted ? 'Unmute' : 'Mute';
+  $('mute').ariaPressed = String(muted);
+  $('volume').disabled = $('mute').disabled = false;
+}
+
 async function loadVolume() {
   const ip = $('speaker').value;
   if (!ip) return;
   try {
-    const { volume } = await api(`/volume?speaker=${ip}`);
-    $('volume').value = $('volumeValue').textContent = volume;
-    $('volume').disabled = false;
+    showVolume(await api(`/volume?speaker=${ip}`));
   } catch (e) {
     status(e.message);
   }
@@ -74,9 +80,19 @@ $('volume').oninput = () => {
   volumeTimer = setTimeout(() => api(`/volume?speaker=${$('speaker').value}&level=${$('volume').value}`, 'POST').catch((e) => status(e.message)), 150);
 };
 
+$('mute').onclick = async () => {
+  const mute = $('mute').ariaPressed === 'true' ? 0 : 1;
+  try {
+    showVolume(await api(`/volume?speaker=${$('speaker').value}&mute=${mute}`, 'POST'));
+  } catch (e) {
+    status(e.message);
+  }
+};
+
 $('toggle').onclick = async () => {
   if (await isCasting()) {
     await chrome.offscreen.closeDocument();
+    chrome.action.setBadgeText({ text: '' });
     return render();
   }
   const sel = $('speaker').selectedOptions[0];

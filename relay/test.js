@@ -33,11 +33,15 @@ const fakeSonos = http.createServer((req, res) => {
         });
       });
     if (action === 'SetGroupVolume') fakeSonos.volume = Number(body.match(/<DesiredVolume>(\d+)</)[1]);
-    res.end(action === 'GetGroupVolume' ? `<CurrentVolume>${fakeSonos.volume}</CurrentVolume>` : '<ok/>');
+    if (action === 'SetGroupMute') fakeSonos.mute = body.match(/<DesiredMute>(\d)</)[1];
+    if (action === 'GetGroupVolume') return res.end(`<CurrentVolume>${fakeSonos.volume}</CurrentVolume>`);
+    if (action === 'GetGroupMute') return res.end(`<CurrentMute>${fakeSonos.mute}</CurrentMute>`);
+    res.end('<ok/>');
   });
 });
 
 fakeSonos.volume = 20;
+fakeSonos.mute = '0';
 fakeSonos.listen(1400, '127.0.0.1', () => {
   const relay = spawn(process.execPath, [__dirname + '/relay.js'], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] });
   relay.stdout.on('data', (d) => process.stdout.write('[relay] ' + d));
@@ -68,11 +72,14 @@ fakeSonos.listen(1400, '127.0.0.1', () => {
         ws.close();
         setTimeout(() => (async () => {
           assert.deepStrictEqual(calls, ['SetAVTransportURI', 'Play', 'Stop']);
-          assert.deepStrictEqual(await volume('speaker=127.0.0.1'), [200, { volume: 20 }]);
-          assert.deepStrictEqual(await volume('speaker=127.0.0.1&level=42', 'POST'), [200, { volume: 42 }]);
+          assert.deepStrictEqual(await volume('speaker=127.0.0.1'), [200, { volume: 20, muted: false }]);
+          assert.deepStrictEqual(await volume('speaker=127.0.0.1&level=42', 'POST'), [200, { volume: 42, muted: false }]);
+          assert.deepStrictEqual(await volume('speaker=127.0.0.1&mute=1', 'POST'), [200, { volume: 42, muted: true }]);
+          assert.strictEqual((await volume('speaker=127.0.0.1', 'POST'))[0], 400);
+          assert.strictEqual((await volume('speaker=127.0.0.1&mute=2', 'POST'))[0], 400);
           assert.strictEqual((await volume('speaker=127.0.0.1&level=101', 'POST'))[0], 400);
           assert.strictEqual((await volume('speaker=evil.example'))[0], 400);
-          console.log('OK: header, PCM, Stop and volume are correct');
+          console.log('OK: header, PCM, Stop, volume and mute are correct');
           relay.kill();
           process.exit(0);
         })().catch(fail), 300);

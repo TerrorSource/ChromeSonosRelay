@@ -48,6 +48,8 @@ const grc = (ip, action, args = '') =>
   soap(ip, '/MediaRenderer/GroupRenderingControl/Control', 'GroupRenderingControl', action, `<InstanceID>0</InstanceID>${args}`);
 const getVolume = async (ip) => Number((await grc(ip, 'GetGroupVolume')).match(/<CurrentVolume>(\d+)</)[1]);
 const setVolume = (ip, v) => grc(ip, 'SetGroupVolume', `<DesiredVolume>${v}</DesiredVolume>`);
+const getMute = async (ip) => (await grc(ip, 'GetGroupMute')).match(/<CurrentMute>(\d)</)[1] === '1';
+const setMute = (ip, m) => grc(ip, 'SetGroupMute', `<DesiredMute>${m}</DesiredMute>`);
 
 // First Sonos that answers SSDP; it knows the whole topology.
 function findOneSonos(timeout = 2000) {
@@ -191,20 +193,24 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // GET /volume?speaker=IP reads, POST /volume?speaker=IP&level=0-100 sets. Answers {"volume": n}.
+  // GET /volume?speaker=IP reads; POST /volume?speaker=IP&level=0-100 and/or &mute=0|1 sets. Answers {"volume": n, "muted": bool}.
   if (path === '/volume') {
     const q = new URL(req.url, 'http://relay').searchParams;
     const ip = q.get('speaker') || '';
-    const level = Number(q.get('level'));
+    const level = q.get('level');
+    const mute = q.get('mute');
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Content-Type', 'application/json');
-    if (!net.isIPv4(ip) || (req.method === 'POST' && !(Number.isInteger(level) && level >= 0 && level <= 100))) {
+    const okLevel = level === null || /^(100|\d\d?)$/.test(level);
+    const okMute = mute === null || mute === '0' || mute === '1';
+    if (!net.isIPv4(ip) || !okLevel || !okMute || (req.method === 'POST' && level === null && mute === null)) {
       res.statusCode = 400;
-      return res.end(JSON.stringify({ error: 'need speaker=IPv4, and level=0-100 for POST' }));
+      return res.end(JSON.stringify({ error: 'need speaker=IPv4; POST also needs level=0-100 and/or mute=0|1' }));
     }
     try {
-      if (req.method === 'POST') await setVolume(ip, level);
-      res.end(JSON.stringify({ volume: await getVolume(ip) }));
+      if (req.method === 'POST' && level !== null) await setVolume(ip, Number(level));
+      if (req.method === 'POST' && mute !== null) await setMute(ip, mute);
+      res.end(JSON.stringify({ volume: await getVolume(ip), muted: await getMute(ip) }));
     } catch (e) {
       res.statusCode = 502;
       res.end(JSON.stringify({ error: e.message }));

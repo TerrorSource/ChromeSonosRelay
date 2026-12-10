@@ -11,6 +11,7 @@
     .row { display: flex; gap: 6px; align-items: center; }
     .row input[type=text] { flex: 1; min-width: 0; }
     .row input[type=range] { flex: 1; padding: 0; }
+    #mute { padding: 2px 6px; line-height: 1.2; }
     #volumeValue { width: 2.5em; text-align: right; font-variant-numeric: tabular-nums; }
     button { cursor: pointer; }
     #toggle { margin-top: 14px; }
@@ -28,7 +29,7 @@
 <body>
   <label for="relay">Relay (IP:port)</label>
   <form id="relayForm" class="row">
-    <input id="relay" type="text" placeholder="192.168.0.10:8765" spellcheck="false" autocomplete="off">
+    <input id="relay" type="text" placeholder="e.g. 192.168.x.x:8765" spellcheck="false" autocomplete="off">
     <button id="save" type="submit">Save</button>
   </form>
 
@@ -38,6 +39,7 @@
     <select id="speaker"></select>
     <label for="volume">Volume</label>
     <div class="row">
+      <button id="mute" type="button" disabled title="Mute" aria-label="Mute" aria-pressed="false">🔊</button>
       <input id="volume" type="range" min="0" max="100" disabled>
       <span id="volumeValue"></span>
     </div>
